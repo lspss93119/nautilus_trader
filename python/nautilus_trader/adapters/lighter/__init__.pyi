@@ -89,6 +89,8 @@ class LighterExecClientConfig:
     @property
     def market_order_slippage_bps(self) -> int: ...
     @property
+    def auto_approve_integrator(self) -> bool: ...
+    @property
     def rest_quota_per_min(self) -> int | None: ...
     @property
     def sendtx_quota_per_min(self) -> int | None: ...
@@ -108,6 +110,7 @@ class LighterExecClientConfig:
         http_timeout_secs: int | None = None,
         ws_timeout_secs: int | None = None,
         market_order_slippage_bps: int | None = None,
+        auto_approve_integrator: bool | None = None,
         rest_quota_per_min: int | None = None,
         sendtx_quota_per_min: int | None = None,
         transport_backend: network.TransportBackend | None = None,

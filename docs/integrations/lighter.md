@@ -678,6 +678,7 @@ endpoints.
 | `http_timeout_secs`         | `60`          | HTTP request timeout in seconds.                         |
 | `ws_timeout_secs`           | `30`          | WebSocket connection and reconnection timeout.           |
 | `market_order_slippage_bps` | `50`          | Slippage cap (bps) for `MARKET` / `STOP_MARKET` / `MIT`. |
+| `auto_approve_integrator`   | `true`        | Automatically submit integrator approval when required.  |
 | `rest_quota_per_min`        | `None`        | REST quota override; unset keeps 60 req/min.             |
 | `sendtx_quota_per_min`      | `None`        | Transaction quota override; unset keeps 60 req/min.      |
 | `transport_backend`         | Default       | WebSocket transport backend.                             |
@@ -706,6 +707,10 @@ The execution config resolves credentials from the matching testnet environment 
 credential fields directly to override them. Use
 `LiveExecEngineConfig.reconciliation_instrument_ids` to scope reconciliation and
 `reconciliation_lookback_mins` to bound inactive order and fill replay.
+
+Set `auto_approve_integrator` to `false` to skip automatic `ApproveIntegrator` submission during
+startup. This does not guarantee that the account has already approved the Nautilus integrator;
+callers that later trade are responsible for ensuring the required approval exists.
 
 ## Official documentation
 

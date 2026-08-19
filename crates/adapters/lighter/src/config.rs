@@ -238,6 +238,9 @@ pub struct LighterExecClientConfig {
     /// Slippage buffer in basis points for market-style orders.
     #[builder(default = 50)]
     pub market_order_slippage_bps: u32,
+    /// Whether startup automatically submits integrator approval when required.
+    #[builder(default = true)]
+    pub auto_approve_integrator: bool,
     /// Optional REST read-bucket quota override in requests per minute; unset keeps
     /// the conservative 60 req/min default (raising it requires venue IP registration).
     pub rest_quota_per_min: Option<u32>,
@@ -261,6 +264,7 @@ nautilus_core::impl_pyo3_config_getters!(LighterExecClientConfig {
     http_timeout_secs: u64,
     ws_timeout_secs: u64,
     market_order_slippage_bps: u32,
+    auto_approve_integrator: bool,
     rest_quota_per_min: Option<u32>,
     sendtx_quota_per_min: Option<u32>,
     transport_backend: TransportBackend,
@@ -287,6 +291,7 @@ impl Debug for LighterExecClientConfig {
             .field("http_timeout_secs", &self.http_timeout_secs)
             .field("ws_timeout_secs", &self.ws_timeout_secs)
             .field("market_order_slippage_bps", &self.market_order_slippage_bps)
+            .field("auto_approve_integrator", &self.auto_approve_integrator)
             .field("rest_quota_per_min", &self.rest_quota_per_min)
             .field("sendtx_quota_per_min", &self.sendtx_quota_per_min)
             .field("transport_backend", &self.transport_backend)
@@ -424,6 +429,7 @@ mod tests {
             http_timeout_secs: 60,
             ws_timeout_secs: 30,
             market_order_slippage_bps: 50,
+            auto_approve_integrator: true,
             rest_quota_per_min: None,
             sendtx_quota_per_min: None,
             transport_backend: TransportBackend::default(),
@@ -445,5 +451,23 @@ mod tests {
         };
 
         assert_eq!(config.ws_url(), "wss://mainnet.zklighter.elliot.ai/stream");
+    }
+
+    #[rstest]
+    fn exec_config_auto_approve_integrator_defaults_true() {
+        let default_config = LighterExecClientConfig::default();
+        let builder_config = LighterExecClientConfig::builder().build();
+
+        assert!(default_config.auto_approve_integrator);
+        assert!(builder_config.auto_approve_integrator);
+    }
+
+    #[rstest]
+    fn exec_config_auto_approve_integrator_preserves_false() {
+        let config = LighterExecClientConfig::builder()
+            .auto_approve_integrator(false)
+            .build();
+
+        assert!(!config.auto_approve_integrator);
     }
 }

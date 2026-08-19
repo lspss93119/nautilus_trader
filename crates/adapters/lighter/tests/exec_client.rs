@@ -768,6 +768,7 @@ fn build_config(addr: SocketAddr) -> LighterExecClientConfig {
         http_timeout_secs: 5,
         ws_timeout_secs: 5,
         market_order_slippage_bps: 50,
+        auto_approve_integrator: true,
         rest_quota_per_min: None,
         sendtx_quota_per_min: None,
         transport_backend: Default::default(),
@@ -1441,6 +1442,26 @@ async fn connect_submits_l2_only_integrator_auto_approval() {
             .contains(&approval_expiry),
         "ApprovalExpiry must use the maximum five-year TTL",
     );
+
+    client.disconnect().await.expect("disconnect");
+}
+
+#[rstest]
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_skips_integrator_auto_approval_when_disabled() {
+    let (addr, state) = start_server().await;
+    let config = LighterExecClientConfig {
+        auto_approve_integrator: false,
+        ..build_config(addr)
+    };
+    let (mut client, _rx, _cache) = build_client_with(config);
+
+    client.connect().await.expect("connect");
+
+    assert!(client.is_connected());
+    assert_eq!(state.maker_only_calls.load(Ordering::Relaxed), 0);
+    assert_eq!(state.maker_only_authorizations().await.len(), 0);
+    assert_eq!(state.rest_send_txs().await.len(), 0);
 
     client.disconnect().await.expect("disconnect");
 }

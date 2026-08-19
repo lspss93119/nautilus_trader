@@ -31,15 +31,28 @@ use nautilus_lighter::{
 };
 use nautilus_model::identifiers::{AccountId, ClientId, TraderId};
 use nautilus_system::get_global_pyo3_registry;
-use pyo3::{Py, Python, types::PyModule};
+use pyo3::{
+    Bound, Py, Python,
+    types::{PyAnyMethods, PyDict, PyDictMethods, PyModule, PyModuleMethods},
+};
 use rstest::rstest;
 
 const PRIVATE_KEY_HEX: &str =
     "0b8e0f63c24d8baacd9d29ad4e9a4b73c4a8d2bb8b16dc4fa9d7c2e1d3a8b1f0e8d3a4c5b6e7f001";
 
-fn register_lighter_python_module(py: Python<'_>) {
+fn register_lighter_python_module(py: Python<'_>) -> Bound<'_, PyModule> {
     let module = PyModule::new(py, "lighter").expect("Lighter module should be created");
     python::lighter(&module).expect("Lighter Python module should register");
+    module
+}
+
+fn register_lighter_exec_config(py: Python<'_>) -> Bound<'_, PyModule> {
+    let module =
+        PyModule::new(py, "lighter_config").expect("Lighter config module should be created");
+    module
+        .add_class::<LighterExecClientConfig>()
+        .expect("Lighter execution config class should register");
+    module
 }
 
 fn setup_data_event_sender() {
@@ -62,6 +75,45 @@ fn test_lighter_python_factories_extract_from_registry() {
         register_lighter_python_module(py);
         assert_data_factory_extracts_from_python_object(py);
         assert_exec_factory_extracts_from_python_object(py);
+    });
+}
+
+#[rstest]
+fn test_lighter_exec_config_python_auto_approve_integrator() {
+    Python::initialize();
+
+    Python::attach(|py| {
+        let module = register_lighter_exec_config(py);
+        let config_type = module
+            .getattr("LighterExecClientConfig")
+            .expect("LighterExecClientConfig should be available");
+        let default_config = config_type
+            .call1((TraderId::from("TRADER-001"), AccountId::from("LIGHTER-001")))
+            .expect("default LighterExecClientConfig should construct from Python");
+        let kwargs = PyDict::new(py);
+        kwargs
+            .set_item("auto_approve_integrator", false)
+            .expect("auto_approve_integrator kwarg should be set");
+        let disabled_config = config_type
+            .call(
+                (TraderId::from("TRADER-001"), AccountId::from("LIGHTER-001")),
+                Some(&kwargs),
+            )
+            .expect("disabled LighterExecClientConfig should construct from Python");
+
+        let default_value: bool = default_config
+            .getattr("auto_approve_integrator")
+            .expect("auto_approve_integrator getter should exist")
+            .extract()
+            .expect("auto_approve_integrator getter should return bool");
+        let disabled_value: bool = disabled_config
+            .getattr("auto_approve_integrator")
+            .expect("auto_approve_integrator getter should exist")
+            .extract()
+            .expect("auto_approve_integrator getter should return bool");
+
+        assert!(default_value);
+        assert!(!disabled_value);
     });
 }
 

@@ -104,6 +104,7 @@ impl LighterExecClientConfig {
         http_timeout_secs = None,
         ws_timeout_secs = None,
         market_order_slippage_bps = None,
+        auto_approve_integrator = None,
         rest_quota_per_min = None,
         sendtx_quota_per_min = None,
         transport_backend = None,
@@ -122,6 +123,7 @@ impl LighterExecClientConfig {
         http_timeout_secs: Option<u64>,
         ws_timeout_secs: Option<u64>,
         market_order_slippage_bps: Option<u32>,
+        auto_approve_integrator: Option<bool>,
         rest_quota_per_min: Option<u32>,
         sendtx_quota_per_min: Option<u32>,
         transport_backend: Option<TransportBackend>,
@@ -144,6 +146,8 @@ impl LighterExecClientConfig {
             ws_timeout_secs: ws_timeout_secs.unwrap_or(defaults.ws_timeout_secs),
             market_order_slippage_bps: market_order_slippage_bps
                 .unwrap_or(defaults.market_order_slippage_bps),
+            auto_approve_integrator: auto_approve_integrator
+                .unwrap_or(defaults.auto_approve_integrator),
             rest_quota_per_min,
             sendtx_quota_per_min,
             transport_backend: transport_backend.unwrap_or(defaults.transport_backend),

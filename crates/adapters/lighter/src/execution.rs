@@ -3627,27 +3627,31 @@ impl ExecutionClient for LighterExecutionClient {
             .store(self.ws_client.connection_epoch(), Ordering::Release);
         self.detect_account_tier().await;
 
-        if let Err(e) = self.submit_integrator_auto_approval().await {
-            // Bail on venue 21149 ("integrator is not approved") so the
-            // operator catches it at startup rather than at first order.
-            // Other failures are tolerated: approval is account-scoped and
-            // may already be in place, or a reconnect can retry.
-            let is_unapproved = e.chain().any(|cause| {
-                matches!(
-                    cause.downcast_ref::<LighterHttpError>(),
-                    Some(LighterHttpError::Venue { code: 21149, .. }),
-                )
-            });
+        if self.config.auto_approve_integrator {
+            if let Err(e) = self.submit_integrator_auto_approval().await {
+                // Bail on venue 21149 ("integrator is not approved") so the
+                // operator catches it at startup rather than at first order.
+                // Other failures are tolerated: approval is account-scoped and
+                // may already be in place, or a reconnect can retry.
+                let is_unapproved = e.chain().any(|cause| {
+                    matches!(
+                        cause.downcast_ref::<LighterHttpError>(),
+                        Some(LighterHttpError::Venue { code: 21149, .. }),
+                    )
+                });
 
-            if is_unapproved {
-                self.nonce_ready_connection_epoch
-                    .store(NONCE_CONNECTION_EPOCH_UNAVAILABLE, Ordering::Release);
-                return Err(e.context(
-                    "Lighter account is not integrator-approved (venue 21149); \
-                     orders cannot be placed",
-                ));
+                if is_unapproved {
+                    self.nonce_ready_connection_epoch
+                        .store(NONCE_CONNECTION_EPOCH_UNAVAILABLE, Ordering::Release);
+                    return Err(e.context(
+                        "Lighter account is not integrator-approved (venue 21149); \
+                         orders cannot be placed",
+                    ));
+                }
+                log::error!("Lighter integrator approval failed; continuing startup: {e:?}");
             }
-            log::error!("Lighter integrator approval failed; continuing startup: {e:?}");
+        } else {
+            log::debug!("Lighter integrator auto-approval disabled by configuration");
         }
 
         self.nonce_ready_connection_epoch
@@ -5651,6 +5655,7 @@ mod tests {
             http_timeout_secs: 1,
             ws_timeout_secs: 1,
             market_order_slippage_bps: 50,
+            auto_approve_integrator: true,
             rest_quota_per_min: None,
             sendtx_quota_per_min: None,
             transport_backend: Default::default(),
